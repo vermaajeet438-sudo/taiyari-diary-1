@@ -3233,6 +3233,33 @@
         }
       ];
 
+      const SPEEDY_CA_SUBJECT = {
+        id: "speedy_ca",
+        name: "Speedy करेंट अफेयर्स वार्षिकी 2026 (बजट स्पेशल)",
+        emoji: "⚡",
+        exams: ["RRB", "BSSC", "BPSC"],
+        tagLabel: "Speedy बुक • पेज-वार प्लेलिस्ट",
+        tagClass: "",
+        chapters: [
+          "आर्थिक समीक्षा 2025–26 एवं केंद्रीय बजट 2026–27 (p. 29–31)",
+          "कौन, क्या, कहाँ? — प्रमुख राष्ट्रीय व अंतर्राष्ट्रीय नियुक्तियाँ",
+          "भारत सरकार की प्रमुख योजनाएँ एवं अभियान (2025–26)",
+          "प्रमुख पुरस्कार एवं सम्मान (पद्म, नोबेल, खेल रत्न, फिल्म)",
+          "प्रमुख सूचकांक, रिपोर्ट एवं भारत की रैंकिंग (2025–26)",
+          "खेल परिदृश्य — IPL, ICC, ओलंपिक व प्रमुख टूर्नामेंट",
+          "विज्ञान, अंतरिक्ष (ISRO), रक्षा एवं प्रमुख सैन्य अभ्यास",
+          "प्रमुख राष्ट्रीय व अंतर्राष्ट्रीय सम्मेलन (G20, BRICS, SCO)",
+          "प्रमुख दिवस व थीम, पुस्तकें-लेखक एवं GI टैग",
+          "बिहार स्पेशल करेंट अफेयर्स (BPSC / BSSC विशेष)",
+          "मासिक वन-लाइनर सार-संग्रह (दिसंबर 2025 – दिसंबर 2026)",
+          "Speedy वस्तुनिष्ठ (MCQ) महा-अभ्यास सेट्स"
+        ]
+      };
+
+      function findSubjectById(id) {
+        return findSubjectById(id) || (id === SPEEDY_CA_SUBJECT.id ? SPEEDY_CA_SUBJECT : null);
+      }
+
       const CA_BUCKETS = [
         { id: "ca-2026-10", title: "अक्टूबर 2026 करेंट अफेयर्स", desc: "1 से 31 अक्टूबर 2026 (तारीख-वार पैक स्लॉट)", tags: ["राष्ट्रीय", "अंतर्राष्ट्रीय", "बिहार स्पेशल"] },
         { id: "ca-2026-11", title: "नवंबर 2026 करेंट अफेयर्स", desc: "1 से 30 नवंबर 2026 (तारीख-वार पैक स्लॉट)", tags: ["राष्ट्रीय", "अर्थव्यवस्था", "बिहार स्पेशल"] },
@@ -3678,7 +3705,7 @@
       // Render Dedicated Chapter Explorer for the Selected Subject
       function renderChapterExplorer() {
         const explorer = document.getElementById("chapterExplorer");
-        const sub = SYLLABUS.find((s) => s.id === state.activeSubjectId);
+        const sub = findSubjectById(state.activeSubjectId);
         if (!sub) {
           state.activeSubjectId = null;
           renderSyllabus();
@@ -3708,7 +3735,7 @@
         explorer.innerHTML =
           '<div class="explorer-header">' +
             '<div class="explorer-top-row">' +
-              '<button class="back-btn" id="backToSubjectsBtn">← सभी विषय पर वापस जाएं</button>' +
+              '<button class="back-btn" id="backToSubjectsBtn">' + (sub.id === SPEEDY_CA_SUBJECT.id ? '← करेंट अफेयर्स हब पर वापस जाएं' : '← सभी विषय पर वापस जाएं') + '</button>' +
               '<span class="exam-tag ' + (sub.tagClass || "") + '">' + escapeHtml(sub.tagLabel || "") + "</span>" +
             "</div>" +
             '<div class="explorer-title-row">' +
@@ -3747,11 +3774,12 @@
         const subSel = document.getElementById("roomSubjectSelect");
         const chapSel = document.getElementById("roomChapterSelect");
 
-        subSel.innerHTML = SYLLABUS.map(
+        const roomSubs = state.selectedSubjectId === SPEEDY_CA_SUBJECT.id ? [...SYLLABUS, SPEEDY_CA_SUBJECT] : SYLLABUS;
+        subSel.innerHTML = roomSubs.map(
           (s) => '<option value="' + s.id + '" ' + (s.id === state.selectedSubjectId ? "selected" : "") + ">" + s.emoji + " " + s.name + "</option>"
         ).join("");
 
-        const currentSub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+        const currentSub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
         if (state.selectedChapterIdx >= currentSub.chapters.length) {
           state.selectedChapterIdx = 0;
         }
@@ -3895,7 +3923,7 @@
 
       function renderRoomSlot() {
         const panel = document.getElementById("slotPanel");
-        const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+        const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
         const chapterTitle = sub.chapters[state.selectedChapterIdx] || "";
         const chapterPages = getChapterPages(sub.id, chapterTitle);
 
@@ -4170,7 +4198,23 @@
 
         const grid = document.getElementById("caGrid");
 
-        grid.innerHTML = CA_BUCKETS.map((b) => {
+        const speedyTotalPages = SPEEDY_CA_SUBJECT.chapters.reduce((sum, ch) => sum + getChapterPages(SPEEDY_CA_SUBJECT.id, ch).length, 0);
+        const speedyDoneCount = SPEEDY_CA_SUBJECT.chapters.filter((_, idx) => Boolean(state.completed[chapKey(SPEEDY_CA_SUBJECT.id, idx)])).length;
+        const speedyBadge = speedyTotalPages > 0
+          ? '<span class="pack-status-tag loaded">✓ ' + speedyTotalPages + ' पेज लोडेड • ' + speedyDoneCount + '/' + SPEEDY_CA_SUBJECT.chapters.length + ' पूर्ण</span>'
+          : '<span class="pack-status-tag empty">' + SPEEDY_CA_SUBJECT.chapters.length + ' अध्याय</span>';
+        const speedyCardHtml =
+          '<article class="ca-card" style="border-color:rgba(245,197,99,0.55);grid-column:1 / -1;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<h3>⚡ ' + SPEEDY_CA_SUBJECT.name + '</h3>' +
+              speedyBadge +
+            '</div>' +
+            '<p>Speedy किताब के सभी 12 प्रमुख अध्याय — हर कवर किया गया पेज अपने सही पृष्ठ क्रमांक (जैसे पृष्ठ 29 → 30 → 31) और प्रोग्रेस टिक के साथ यहाँ खुलेगा।</p>' +
+            '<div class="ca-tags"><span class="exam-tag">RRB</span><span class="exam-tag">BSSC</span><span class="exam-tag">BPSC</span><span class="exam-tag">पेज-वार प्लेलिस्ट</span></div>' +
+            '<div style="margin-top:8px;"><button class="gold-btn" data-open-speedy-playlist="1" style="width:100%;justify-content:center;">⚡ Speedy बुक प्लेलिस्ट खोलें →</button></div>' +
+          '</article>';
+
+        grid.innerHTML = speedyCardHtml + CA_BUCKETS.map((b) => {
           const matched = getBucketCAPacks(b.id);
           const totalDays = matched.reduce((s, p) => s + (Array.isArray(p.days) ? p.days.length : 0), 0);
           const totalMcqs = matched.reduce((s, p) => s + (Array.isArray(p.mcqs) ? p.mcqs.length : 0), 0);
@@ -5423,9 +5467,14 @@
         const explorerEl = document.getElementById("chapterExplorer");
         explorerEl.addEventListener("click", (e) => {
           if (e.target.closest("#backToSubjectsBtn")) {
+            const wasSpeedy = state.activeSubjectId === SPEEDY_CA_SUBJECT.id;
             state.activeSubjectId = null;
             state.chapterSearch = "";
-            renderSyllabus();
+            if (wasSpeedy) {
+              switchView("ca");
+            } else {
+              renderSyllabus();
+            }
             return;
           }
           const openEl = e.target.closest("[data-open-sub]");
@@ -5505,7 +5554,7 @@
           }
           const spStep = e.target.closest("[data-stage-page-step]");
           if (spStep && spStep.dataset.navMode === "room") {
-            const subObj = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+            const subObj = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
             const chPagesList = getChapterPages(subObj.id, subObj.chapters[state.selectedChapterIdx] || "");
             const delta = Number(spStep.dataset.stagePageStep) || 0;
             const nextIdx = state.activeRoomPageIdx + delta;
@@ -5548,7 +5597,7 @@
             e.stopPropagation();
             return;
           }
-          const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+          const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
           const chTitle = sub.chapters[state.selectedChapterIdx] || "";
           const chPages = getChapterPages(sub.id, chTitle);
           const curPg = chPages[state.activeRoomPageIdx];
@@ -5595,6 +5644,14 @@
 
         // Delegate CA bucket open, CA reader navigation, goto-packs and MCQ options
         document.addEventListener("click", (e) => {
+          if (e.target.closest("[data-open-speedy-playlist]")) {
+            state.activeSubjectId = SPEEDY_CA_SUBJECT.id;
+            state.chapterSearch = "";
+            switchView("syllabus");
+            renderSyllabus();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
           const openCA = e.target.closest("[data-open-ca]");
           if (openCA) {
             state.activeCABucketId = openCA.dataset.openCa;
@@ -5637,7 +5694,7 @@
             const syncAudioEl = document.getElementById("caDeepDiveAudio");
             const stageEl = document.getElementById("caVisualStage");
             if (state.view === "room") {
-              const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+              const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
               const chTitle = sub.chapters[state.selectedChapterIdx] || "";
               const chPages = getChapterPages(sub.id, chTitle);
               const curPg = chPages[state.activeRoomPageIdx];
@@ -5714,7 +5771,7 @@
             let slideIdx = state.activeSlideIdx;
             let key = "";
             if (state.view === "room") {
-              const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+              const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
               const chTitle = sub.chapters[state.selectedChapterIdx] || "";
               const chPages = getChapterPages(sub.id, chTitle);
               day = chPages[state.activeRoomPageIdx] || {};
@@ -5908,7 +5965,7 @@
             }
 
             if (isRoom) {
-              const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+              const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
               const chTitle = sub.chapters[state.selectedChapterIdx] || "";
               const chPages = getChapterPages(sub.id, chTitle);
               const curPg = chPages[state.activeRoomPageIdx] || {};
@@ -5974,7 +6031,7 @@
               renderCAReader();
             } else if (pk && pk.subjectId) {
               state.selectedSubjectId = pk.subjectId;
-              const subObj = SYLLABUS.find((s) => s.id === pk.subjectId);
+              const subObj = findSubjectById(pk.subjectId);
               if (subObj && pk.chapterTitle) {
                 const cIdx = subObj.chapters.indexOf(pk.chapterTitle);
                 if (cIdx >= 0) state.selectedChapterIdx = cIdx;
@@ -6257,7 +6314,7 @@
         }
       }
       function getCurrentSlideStarId() {
-        const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+        const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
         return (sub ? sub.id : "sub") + "::" + state.selectedChapterIdx + "::" + (state.activeRoomPageIdx || 0) + "::" + (state.activeRoomSlideIdx || 0);
       }
       function syncStarButtonUI() {
@@ -6269,7 +6326,7 @@
         btn.style.background = isStarred ? "rgba(250, 204, 21, 0.22)" : "";
       }
       function toggleCurrentSlideStar() {
-        const sub = SYLLABUS.find((s) => s.id === state.selectedSubjectId) || SYLLABUS[0];
+        const sub = findSubjectById(state.selectedSubjectId) || SYLLABUS[0];
         const chTitle = (sub && sub.chapters[state.selectedChapterIdx]) || "";
         const pages = sub ? getChapterPages(sub.id, chTitle) : [];
         const pg = pages[state.activeRoomPageIdx || 0];
@@ -6395,7 +6452,7 @@
             state.activeRoomSlot = "audio";
             switchView("room");
             renderRoomSlot();
-            const subObj = SYLLABUS.find((s) => s.id === state.selectedSubjectId);
+            const subObj = findSubjectById(state.selectedSubjectId);
             const pgs = subObj ? getChapterPages(subObj.id, subObj.chapters[state.selectedChapterIdx] || "") : [];
             const pg = pgs[state.activeRoomPageIdx];
             const sl = pg && pg.visualSlides && pg.visualSlides[state.activeRoomSlideIdx];
@@ -6439,10 +6496,14 @@
       // Google Drive Chunked Auto-Sync Engine (v3.7)
       // ============================================================
       const GDRIVE_URL_KEY = "td_gdrive_api_v1";
+      const DEFAULT_GDRIVE_URL = "https://script.google.com/macros/s/AKfycbweWRh9JTwXPGFcxdU_Y3n6mQQOpzvWqMfZMZ1Ie_ey5JjqeIUx3nG_PvM-ifmpBe6w/exec";
       let isSyncingGDrive = false;
 
       function getGDriveUrl() {
-        try { return (localStorage.getItem(GDRIVE_URL_KEY) || "").trim(); } catch (_) { return ""; }
+        try {
+          const saved = (localStorage.getItem(GDRIVE_URL_KEY) || "").trim();
+          return saved || DEFAULT_GDRIVE_URL;
+        } catch (_) { return DEFAULT_GDRIVE_URL; }
       }
 
       async function syncGoogleDrivePacks(manualTrigger) {
